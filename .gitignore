@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Generated scan output - never commit real assessment results to a public repo
+report.html
+report.pdf
+*_report.html
+*_report.pdf
+report.json
+results.json
+targets.txt
+
+# OS / editor cruft
+.DS_Store
+.vscode/
+.idea/
+*.swp

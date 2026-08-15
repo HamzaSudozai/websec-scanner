@@ -1,0 +1,5 @@
+# One target URL/hostname per line. Lines starting with # are ignored.
+# Copy this file to targets.txt and edit before use:
+#   cp targets.txt.example targets.txt
+https://example.com
+https://another-target.example.com
