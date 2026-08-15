@@ -218,5 +218,4 @@ than "Confirmed."
 
 ## License
 
-[MIT](LICENSE) — see the LICENSE file. Update the copyright holder name
-before publishing if you'd like it under your own name.
+[MIT](LICENSE) — see the LICENSE file.
