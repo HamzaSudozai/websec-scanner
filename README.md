@@ -1,7 +1,7 @@
 # WebSec Scanner
 
 A lightweight Python vulnerability scanner that automates first-pass web
-application security checks and outputs a client-ready, Acunetix-style HTML
+application security checks and outputs a client-ready, HTML
 (and optionally PDF) report. Covers TLS/SSL issues, missing security headers,
 CMS fingerprinting, exposed sensitive files, CORS misconfiguration, OWASP Top
 10 (2021) heuristics, and common issues found in fast-shipped ("vibe-coded")
