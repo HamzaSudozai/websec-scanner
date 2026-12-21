@@ -10,15 +10,18 @@ import checks_tls
 import checks_headers
 import checks_content
 import checks_owasp
+import checks_components
 
 
 class WebSecScanner:
-    def __init__(self, target_url, timeout=10):
+    def __init__(self, target_url, timeout=10, cve_db=None, include_inferred=False):
         if not target_url.startswith(("http://", "https://")):
             target_url = "https://" + target_url
         self.target_url = target_url.rstrip("/")
         self.hostname = urlparse(self.target_url).hostname
         self.timeout = timeout
+        self.cve_db = cve_db                    # path to an offline CVE index (optional)
+        self.include_inferred = include_inferred
         self.session = build_session(timeout=timeout)
         self.result = ScanResult(target=self.target_url)
 
@@ -33,6 +36,7 @@ class WebSecScanner:
             ("CORS configuration", self._stage_cors),
             ("Exposed sensitive paths", self._stage_exposed_paths),
             ("CMS / WordPress fingerprinting", self._stage_wordpress),
+            ("Component CVE candidates (offline index)", self._stage_components),
             ("JavaScript asset analysis (secrets, source maps, SRI)", self._stage_js),
             ("Directory listing", self._stage_dirlisting),
             ("Verbose error disclosure", self._stage_verbose_errors),
@@ -77,6 +81,11 @@ class WebSecScanner:
 
     def _stage_wordpress(self):
         checks_content.check_wordpress(self.session, self.target_url, self.result.findings)
+
+    def _stage_components(self):
+        if self.cve_db:   # skipped unless --cve-db is given
+            checks_components.check_component_cves(self.session, self.target_url, self.result.findings,
+                                                   self.cve_db, include_inferred=self.include_inferred)
 
     def _stage_js(self):
         checks_content.check_js_assets(self.session, self.target_url, self.result.findings)

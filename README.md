@@ -219,3 +219,42 @@ than "Confirmed."
 ## License
 
 [MIT](LICENSE) — see the LICENSE file.
+
+---
+
+## CVE candidate matching (optional)
+
+With `--cve-db`, the scanner turns the product versions it already sees in `Server` / `X-Powered-By` headers and the
+WordPress generator tag into **candidate CVEs**, using an **offline** SQLite index (no lookups at scan time, so the scan
+stays passive and reproducible).
+
+```bash
+python3 main.py -u https://target.example --i-am-authorized --cve-db cveindex.db -o report.html --json results.json
+```
+
+**Why it exists.** In 2026 NIST narrowed NVD enrichment, so many new CVEs lack the CPE data that version-matching depends on.
+The index merges NVD CPE ranges, CNA-supplied affected-version data and CISA-ADP data, so matching still works when NVD is silent.
+
+**How findings are graded (never "Confirmed" from a banner):**
+
+| Label | Meaning | Status |
+|---|---|---|
+| Observed | NVD, the CNA or CISA-ADP gives a version range covering the banner version, and the sources agree | Likely |
+| Observed (conflict) | Sources disagree about this version | Unconfirmed |
+| Inferred | Only advisory text suggests it (experimental; off unless `--cve-include-inferred`) | Unconfirmed |
+
+Design choices: one grouped finding per component (full structured list in the JSON `details` field); severity is the CVSS
+band **capped at HIGH** because the evidence is banner-only; KEV-listed CVEs sort first; missing CVSS/CWE shows "Not provided";
+"no match" is reported as *not found in this index*, never as "safe" (the index covers only some products and years).
+
+**Known limits.** Banners can be hidden or spoofed and distributions backport fixes without changing the version string.
+The index covers Apache HTTP Server, nginx (open source; NGINX Plus is indistinguishable by banner), PHP, OpenSSL and WordPress core.
+
+**Index schema** (built by the companion research project): `cves(cve_id, published, assigner, nvd_status, kev, cwe, cwe_source,
+cvss_version, cvss_vector, cvss_score, cvss_source, title, description)` and `ranges(cve_id, family, source, lo, lo_inc, hi, hi_inc,
+status, basis)` where `source` is one of NVD, CNA, CNA_DER, CNA_OPEN, ADP, ADP_DER, DESC.
+
+**Demo without any target software:** `python3 tools/banner_stub.py --server "Apache/2.4.59 (Unix)" --powered "PHP/8.3.7"`, then scan
+`http://127.0.0.1:8080`.
+
+**Tests (offline, standard library only):** `python3 -m unittest discover -s . -p "test_*.py" -t .`

@@ -36,6 +36,12 @@ class Finding:
     remediation: str = ""
     owasp: str = ""        # e.g. "A05:2021 - Security Misconfiguration"
     target: str = ""       # specific host/subdomain/endpoint this applies to
+    # --- optional, used by the CVE-candidate stage (all default to empty) ---
+    cwe: str = ""
+    cvss: str = ""
+    evidence_label: str = ""      # Observed / Observed (conflict) / Inferred / Unknown
+    validation_status: str = ""   # Likely / Unconfirmed / Not provided (never 'Confirmed' from a banner)
+    details: list = field(default_factory=list)   # structured per-CVE candidates, exported to JSON
 
     def sort_key(self):
         return SEVERITY_ORDER.get(self.severity, 99)

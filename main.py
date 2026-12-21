@@ -16,6 +16,7 @@ import argparse
 import concurrent.futures
 import dataclasses
 import json
+import os
 import sys
 
 from scanner import WebSecScanner
@@ -56,8 +57,8 @@ def try_generate_pdf(html_path, pdf_path):
         return False
 
 
-def run_single(target, timeout, verbose):
-    s = WebSecScanner(target, timeout=timeout)
+def run_single(target, timeout, verbose, cve_db=None, include_inferred=False):
+    s = WebSecScanner(target, timeout=timeout, cve_db=cve_db, include_inferred=include_inferred)
     if verbose:
         print(f"\n=== Scanning {s.target_url} ===")
     return s.run(verbose=verbose)
@@ -84,6 +85,11 @@ def main():
                          help="Number of targets to scan concurrently when using -f.")
     parser.add_argument("--title", default="Web Vulnerability Assessment Report",
                          help="Title shown at the top of the HTML report.")
+    parser.add_argument("--cve-db", default=None,
+                         help="Optional path to an offline CVE index (SQLite). Enables the 'Component CVE candidates' "
+                              "stage: banner versions are matched to CVEs with evidence labels. No network lookups.")
+    parser.add_argument("--cve-include-inferred", action="store_true",
+                         help="Also report matches inferred only from advisory text (experimental, lower precision).")
     parser.add_argument("--verbose", action="store_true", help="Print progress to stdout.")
     parser.add_argument("--i-am-authorized", action="store_true",
                          help="Confirms you have written authorization to test the target(s). "
@@ -98,6 +104,10 @@ def main():
               file=sys.stderr)
         sys.exit(1)
 
+    if args.cve_db and not os.path.isfile(args.cve_db):
+        print(f"ERROR: --cve-db file not found: {args.cve_db}", file=sys.stderr)
+        sys.exit(2)
+
     targets = []
     if args.url:
         targets = [args.url]
@@ -107,10 +117,10 @@ def main():
 
     results = []
     if len(targets) == 1:
-        results.append(run_single(targets[0], args.timeout, args.verbose))
+        results.append(run_single(targets[0], args.timeout, args.verbose, args.cve_db, args.cve_include_inferred))
     else:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.threads) as ex:
-            futures = {ex.submit(run_single, t, args.timeout, args.verbose): t for t in targets}
+            futures = {ex.submit(run_single, t, args.timeout, args.verbose, args.cve_db, args.cve_include_inferred): t for t in targets}
             for fut in concurrent.futures.as_completed(futures):
                 try:
                     results.append(fut.result())

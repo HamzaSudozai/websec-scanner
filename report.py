@@ -75,7 +75,7 @@ footer{margin-top:48px; color:var(--muted); font-size:12px; text-align:center;}
 
 CATEGORY_ORDER_HINT = [
     "TLS/SSL", "Security Headers", "OWASP A01", "OWASP A03", "OWASP A05",
-    "Exposed Files", "Component Fingerprinting", "Information Disclosure",
+    "Exposed Files", "Component Fingerprinting", "Component Vulnerability Candidates", "Information Disclosure",
     "Access Control", "Vibe-Coded App Risk", "Connectivity",
 ]
 
@@ -104,6 +104,9 @@ def _finding_html(f):
         <div class="field-label">Remediation</div>
         <p>{html.escape(f.remediation)}</p>"""
 
+    tag_items = [("CWE", f.cwe), ("CVSS", f.cvss), ("Evidence", f.evidence_label), ("Validation", f.validation_status)]
+    tags_html = "".join(f'<span class="owasp-tag" style="margin-right:6px;">{label}: {html.escape(val)}</span>'
+                        for label, val in tag_items if val)
     return f"""
     <div class="finding" style="border-left-color:{color};">
       <div class="finding-head">
@@ -121,6 +124,7 @@ def _finding_html(f):
         {evidence_html}
         {remediation_html}
         {owasp_html}
+        <div>{tags_html}</div>
       </div>
     </div>"""
 
